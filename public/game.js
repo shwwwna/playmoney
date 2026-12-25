@@ -556,20 +556,9 @@ function show(play) {
 }
 
 /* controls */
-// Money answers the moment a finger lands, since small hands slide and press hard. Keyboards and screen readers only send a click.
-const till = $('#till');
-let landed = null;
-till.addEventListener('pointerdown', (e) => {
-  const b = e.target.closest('[data-v]');
-  if (!b || e.button) return;
-  landed = b;
-  add(+b.dataset.v);
-});
-for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => setTimeout(() => (landed = null)));
-till.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-v]');
-  if (b && b != landed) add(+b.dataset.v);
-  landed = null;
+$('#till').addEventListener('click', (e) => {
+  const v = e.target.closest('button')?.dataset.v;
+  if (v) add(+v);
 });
 // a tap in the tray takes back the nearest piece, however small the pieces have become
 $('#laid').addEventListener('click', (e) => {

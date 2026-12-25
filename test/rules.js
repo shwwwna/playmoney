@@ -50,6 +50,18 @@ const is = (what, got, want = true) => {
       await p.tap('#play');
       await p.waitForTimeout(500);
       const b = await p.locator('#m1').boundingBox();
+      // a real finger stays down for a moment, which Playwright's own tap does not
+      const cdp = await c.newCDPSession(p),
+        touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+      for (const hold of [30, 90, 200]) {
+        const was = await p.evaluate(() => __t.T.tray.length);
+        await touch('touchStart', [{ x: b.x + b.width / 2, y: b.y + 20 }]);
+        await p.waitForTimeout(hold);
+        await touch('touchEnd', []);
+        await p.waitForTimeout(80);
+        is(`one tap held ${hold} ms adds one`, (await p.evaluate(() => __t.T.tray.length)) - was, 1);
+      }
+      await p.click('#clr');
       for (let i = 0; i < 12; i++) await p.touchscreen.tap(b.x + b.width / 2, b.y + 20);
       is('fast taps all count', await text(p, '#sum'), '₱12');
       await p.waitForTimeout(400);
