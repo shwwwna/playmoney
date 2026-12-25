@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Play Money</title>
+    <meta
+      name="description"
+      content="A counting game for 5 year olds. Hear a number, then make it with pretend bills and coins that never run out."
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#e4f1fb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1a2b" media="(prefers-color-scheme: dark)" />
+    <link rel="canonical" href="https://playmoney.bysnstudio.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://playmoney.bysnstudio.com/" />
+    <meta property="og:title" content="Play Money" />
+    <meta
+      property="og:description"
+      content="A counting game for 5 year olds. Hear a number, then make it with pretend bills and coins."
+    />
+    <meta property="og:image" content="https://playmoney.bysnstudio.com/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The words Play Money beside a fan of pretend bills and coins" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="icon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="touch-icon.png" />
+    <link rel="preload" href="hanken.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="game.js"></script>
+  </head>
+  <body>
+    <main id="app">
+      <header id="top">
+        <button id="home" class="ic" type="button">
+          <svg viewBox="0 0 24 24"><path d="M4 11.500L12 4.500l8 7M6.500 9.800V19h11V9.800" /></svg>
+        </button>
+        <div id="row" role="img"></div>
+        <button id="mute" class="ic" type="button">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4z" />
+            <path class="on" d="M15.500 9.500q1.800 2.500 0 5M18 7q3.600 5 0 10" />
+            <path class="off" d="M16 9.500l5 5M21 9.500l-5 5" />
+          </svg>
+        </button>
+      </header>
+      <section id="ask">
+        <button id="goal" type="button">
+          <span class="lab">
+            <span id="make"></span>
+            <svg class="ear" viewBox="0 0 24 24">
+              <path
+                d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM15.500 9.500q1.800 2.500 0 5M18 7q3.600 5 0 10"
+              />
+            </svg>
+          </span>
+          <span class="num" id="n"></span>
+          <span class="word" id="nw"></span>
+        </button>
+        <div id="have">
+          <p class="lab" id="got"></p>
+          <p class="num" id="sum"></p>
+          <p class="word" id="say" role="status"></p>
+        </div>
+      </section>
+      <section id="mat">
+        <div id="laid"></div>
+        <button id="clr" class="ic" type="button" hidden>
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </section>
+      <section id="till">
+        <div id="bills"></div>
+        <div id="coins"></div>
+        <button id="done" class="go" type="button"></button>
+      </section>
+      <section id="panel">
+        <div id="title">
+          <h1>Play Money</h1>
+          <p id="lead"></p>
+        </div>
+        <div id="hero" aria-hidden="true"></div>
+        <p id="how"></p>
+        <div id="lang" role="group" hidden>
+          <button type="button" data-l="en" lang="en">English</button>
+          <button type="button" data-l="fil" lang="fil">Filipino</button>
+        </div>
+        <button id="play" class="go" type="button"></button>
+        <p id="foot">
+          <a href="https://bysnstudio.com/" target="_blank" rel="noopener">Made by SN Studio</a>
+          <button id="reset" type="button" hidden></button>
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

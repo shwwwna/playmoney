@@ -1,0 +1,10 @@
+# Serves the game as static files. A push to main deploys it through Cloudflare Workers Builds.
+name = "playmoney"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+
+[[routes]]
+pattern = "playmoney.bysnstudio.com"
+custom_domain = true
