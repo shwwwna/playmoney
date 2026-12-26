@@ -8,9 +8,9 @@ It counts along out loud with every tap. When the total is off, the customer say
 
 ## How it grows
 
-The whole drawer is always there, but money that comes later is faint until its step.
+Every bill and coin works from the start. Only the numbers grow.
 
-| Step | Numbers | New money |
+| Step | Numbers | Money it practises |
 | --- | --- | --- |
 | 1 | 1 to 10 | ₱1, ₱5 |
 | 2 | 6 to 20 | ₱10 |
@@ -19,7 +19,7 @@ The whole drawer is always there, but money that comes later is faint until its 
 | 5 | 101 to 500 | ₱200 |
 | 6 | 201 to 1,000 | ₱500, ₱1,000 |
 
-Every right answer is a star. After five stars the next step opens, if at least three of the five were right on the first try. Two hard ones in a row (two or more misses each) bring back smaller numbers, but the child keeps the stars and the money. Progress is remembered on that phone, tablet or computer only.
+Every right answer is a star. After five stars the next step opens, if at least three of the five were right on the first try. Two hard ones in a row (two or more misses each) bring back smaller numbers, but the child keeps the stars. Progress is remembered on that phone, tablet or computer only.
 
 ## The voice
 

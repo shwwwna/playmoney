@@ -17,7 +17,7 @@ const TYPES = {
 };
 const MARK = '/* start */';
 const HOOK =
-  'window.__t={get S(){return S},get T(){return T},STEPS,moneyAt,fewest,choose,arrange,english,filipino,link,turn,drawTurn,hint,total,show,leave};\n';
+  'window.__t={get S(){return S},get T(){return T},STEPS,DRAWER,fewest,choose,arrange,english,filipino,link,turn,drawTurn,hint,total,show,leave};\n';
 
 exports.OUT = path.join(__dirname, 'shots/');
 fs.mkdirSync(exports.OUT, { recursive: true });

@@ -2,6 +2,7 @@
 const { serve, launch, watch, voice } = require('./lib.js');
 const log = [];
 let passed = 0;
+const ALL = [1, 5, 10, 20, 50, 100, 200, 500, 1000];
 const is = (what, got, want = true) => {
   if (JSON.stringify(got) === JSON.stringify(want)) passed++;
   else log.push(`${what}: got ${JSON.stringify(got)}, wanted ${JSON.stringify(want)}`);
@@ -31,10 +32,7 @@ const is = (what, got, want = true) => {
     },
     text = (p, q) => p.textContent(q),
     last = (p) => p.evaluate(() => __said[__said.length - 1]),
-    money = (p) =>
-      p.$$eval('#till [data-v]:not(.later):not([hidden])', (l) =>
-        l.map((b) => +b.dataset.v).sort((a, b) => a - b),
-      ),
+    money = (p) => p.$$eval('#till [data-v]', (l) => l.map((b) => +b.dataset.v).sort((a, b) => a - b)),
     T = (p, k) => p.evaluate((k) => __t.T[k], k),
     S = (p, k) => p.evaluate((k) => __t.S[k], k),
     // a right answer waits for the thank you, then the next customer steps up by itself
@@ -126,14 +124,15 @@ const is = (what, got, want = true) => {
         for (let step = 0; step < __t.STEPS.length; step++)
           for (let stars = 0; stars < 5; stars++)
             for (let i = 0; i < 60; i++) {
-              Object.assign(__t.S, { step, open: step, row: Array(stars).fill(true) });
+              Object.assign(__t.S, { step, row: Array(stars).fill(true) });
               const n = __t.choose(),
                 s = __t.STEPS[step],
-                p = __t.fewest(n, __t.moneyAt(step));
+                p = __t.fewest(n);
               if (!(n >= s.from && n <= s.to)) bad.push([step, stars, n, 'range']);
               if (p.reduce((a, b) => a + b, 0) != n) bad.push([step, stars, n, 'cannot be made']);
               if (p.length > stars + 2) bad.push([step, stars, n, 'too many pieces']);
-              if (step && !stars && !p.some((v) => s.adds.includes(v))) bad.push([step, n, 'old money']);
+              if (step && !stars && !p.some((v) => s.uses.includes(v)))
+                bad.push([step, n, 'does not use its money']);
               if (step == 5 && stars == 4 && n != 1000) bad.push([n, 'last star is not 1000']);
             }
         return bad;
@@ -173,16 +172,14 @@ const is = (what, got, want = true) => {
       await p.click('#start');
       is('asks out loud', /^(Can I have .+\?|.+, please!)$/.test((await last(p)).text));
       is('the face asks too', /₱/.test(await text(p, '#say')));
-      is('first money', await money(p), [1, 5]);
+      is('all the money is there from the start', await money(p), ALL);
       await make(p, 7);
       await p.click('#give');
       is('nothing laid out is not a miss', await T(p, 'tries'), 0);
-      await p.click('#m10');
-      is(
-        'money for later stays put',
-        [await text(p, '#say'), await text(p, '#sum')],
-        ['That one comes later!', '₱0'],
-      );
+      // every bill and coin works from the first customer
+      await tap(p, ...ALL);
+      is('all the money works from the start', [await text(p, '#sum'), await T(p, 'won')], ['₱1,886', false]);
+      await p.click('#clr');
       await tap(p, 5);
       is(
         'counts along',
@@ -281,25 +278,23 @@ const is = (what, got, want = true) => {
       const p = await open();
       await p.click('#start');
       const win = async () => {
-        const [n, have] = await p.evaluate(() => [__t.T.n, __t.moneyAt(__t.S.open)]);
-        for (const v of await p.evaluate(([n, have]) => __t.fewest(n, have), [n, have]))
+        for (const v of await p.evaluate(() => __t.fewest(__t.T.n)))
           await p.$eval('#m' + v, (b) => b.click());
         await p.click('#give');
       };
-      const want = [
-        [1, 5, 10],
-        [1, 5, 10, 20],
-        [1, 5, 10, 20, 50, 100],
-        [1, 5, 10, 20, 50, 100, 200],
-        [1, 5, 10, 20, 50, 100, 200, 500, 1000],
-      ];
-      for (const m of want) {
+      for (const [step, to] of [
+        [1, '₱20'],
+        [2, '₱50'],
+        [3, '₱100'],
+        [4, '₱500'],
+        [5, '₱1,000'],
+      ]) {
         for (let i = 0; i < 5; i++) {
           await win();
           await next(p);
         }
-        is('five stars bring ' + m[m.length - 1], [await money(p), await S(p, 'row')], [m, []]);
-        is('new money is announced', (await last(p)).text.startsWith('New money!'));
+        is('five stars grow the numbers to ' + to, [await S(p, 'step'), await S(p, 'row')], [step, []]);
+        is('and say so', await text(p, '#gain'), `Up to ${to}!`);
       }
       for (let i = 0; i < 4; i++) {
         await win();
@@ -316,7 +311,6 @@ const is = (what, got, want = true) => {
         if (!localStorage.playmoney)
           localStorage.playmoney = JSON.stringify({
             step: 2,
-            open: 2,
             row: [false, false, false, true],
             stars: 14,
           });
@@ -341,9 +335,9 @@ const is = (what, got, want = true) => {
       await miss(2);
       await miss(2);
       is(
-        'two hard ones: smaller numbers, same money and stars',
-        [await S(p, 'step'), await S(p, 'row'), await money(p)],
-        [1, [false, false], [1, 5, 10, 20]],
+        'two hard ones: smaller numbers, same stars',
+        [await S(p, 'step'), await S(p, 'row'), await S(p, 'stars')],
+        [1, [false, false], 17],
       );
     })(),
 

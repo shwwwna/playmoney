@@ -77,10 +77,24 @@ const SIZES = [
         await page.click('#m1');
         await page.waitForTimeout(400);
         await check(page, tag + '-first', '#top button, #till button, #say, #order p, #mat, #stars');
-        const first = await billRows(page);
         await shot('first');
+        // far too much money for a small number: its long name must not push into anything
+        const top = () => page.$eval('#n', (e) => Math.round(e.getBoundingClientRect().top));
+        const was = await top();
+        for (const v of [1000, 500, 200, 100, 50, 20, 10, 5, 1000, 1000]) await page.click('#m' + v);
+        await page.waitForTimeout(300);
+        await check(page, tag + '-too-much', '#order p, #give, #clr');
+        const hit = await page.evaluate(() => {
+          const at = (q) => document.querySelector(q).getBoundingClientRect();
+          return at('#sw').bottom > at('#mat').top + 1 || at('#wants').top < at('#cust').bottom - 1;
+        });
+        if (hit) log.push(tag + '-too-much: the words run into the customer or the tray');
+        if (Math.abs((await top()) - was) > 1)
+          log.push(`${tag}-too-much: the number moved ${(await top()) - was}`);
+        await shot('too-much');
+        await page.click('#clr');
         await page.evaluate(() => {
-          Object.assign(__t.S, { step: 5, open: 5, row: [true, true, true] });
+          Object.assign(__t.S, { step: 5, row: [true, true, true] });
           __t.turn();
           __t.T.n = 1000;
           __t.drawTurn();
@@ -89,7 +103,7 @@ const SIZES = [
         await page.waitForTimeout(400);
         await check(page, tag + '-last', '#top button, #till button, #clr, #say, #order p, #mat, #stars');
         const rows = await billRows(page);
-        if (rows > 3 || first > 2) log.push(`${tag}-last: the bills take ${first}, then ${rows} rows`);
+        if (rows > 3) log.push(`${tag}-last: the bills take ${rows} rows`);
         const tray = await page.$eval('#mat', (e) => e.clientHeight);
         if (tray < 76) log.push(`${tag}-last: the tray is only ${tray} high`);
         await shot('last');

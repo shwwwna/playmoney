@@ -7,22 +7,23 @@ const $ = (s) => document.querySelector(s),
   sum = (a) => a.reduce((x, y) => x + y, 0),
   peso = (n) => '₱' + n.toLocaleString('en-PH');
 
-/* how it grows: the numbers each step asks for, and the money it brings in */
+/* the money, all of it there from the start */
+const DRAWER = [1000, 500, 200, 100, 50, 20, 10, 5, 1];
+/* how it grows: the numbers each step asks for, and the money it practises first */
 const STEPS = [
-    { from: 1, to: 10, adds: [1, 5] },
-    { from: 6, to: 20, adds: [10] },
-    { from: 11, to: 50, adds: [20] },
-    { from: 21, to: 100, adds: [50, 100] },
-    { from: 101, to: 500, adds: [200] },
-    { from: 201, to: 1000, adds: [500, 1000] },
+    { from: 1, to: 10, uses: [1, 5] },
+    { from: 6, to: 20, uses: [10] },
+    { from: 11, to: 50, uses: [20] },
+    { from: 21, to: 100, uses: [50, 100] },
+    { from: 101, to: 500, uses: [200] },
+    { from: 201, to: 1000, uses: [500, 1000] },
   ],
   ROW = 5, // stars in a row before the numbers can grow
   SURE = 3, // how many of those must be right on the first try
   IDLE = 9000; // quiet time before the game points at something to tap
-const moneyAt = (step) => STEPS.slice(0, step + 1).flatMap((s) => s.adds);
 
 /* state */
-const fresh = () => ({ step: 0, open: 0, row: [], hard: 0, stars: 0, lang: 'en', mute: false });
+const fresh = () => ({ step: 0, row: [], hard: 0, stars: 0, lang: 'en', mute: false });
 let S = fresh(),
   T = null,
   id = 0,
@@ -80,8 +81,7 @@ const TEXT = {
     thanks: ['Thank you!', 'Yes! Thank you!', 'That’s right. Thanks!'],
     more: (p) => `${p} more, please.`,
     over: (p) => `That’s ${p} too much.`,
-    fresh: (l) => `New money! ${l.join(' and ')}.`,
-    later: 'That one comes later!',
+    upto: (p) => `Up to ${p}!`,
     wants: 'Wants',
     have: 'You have',
     hint: 'Your money goes here',
@@ -113,8 +113,7 @@ const TEXT = {
     thanks: ['Salamat po!', 'Tama! Salamat po!', 'Ayos! Salamat.'],
     more: (p) => `Kulang po ng ${p}.`,
     over: (p) => `Sobra po ng ${p}.`,
-    fresh: (l) => `Bagong pera! ${l.join(' at ')}.`,
-    later: 'Mamaya na ’yan!',
+    upto: (p) => `Hanggang ${p}!`,
     wants: 'Kailangan',
     have: 'Meron ka',
     hint: 'Dito ang pera mo',
@@ -220,23 +219,22 @@ function sound(k, v) {
 }
 
 /* choosing the next number */
-function fewest(n, have) {
+function fewest(n) {
   const out = [];
-  for (const v of [...have].sort((a, b) => b - a)) for (; n >= v; n -= v) out.push(v);
+  for (const v of DRAWER) for (; n >= v; n -= v) out.push(v);
   return out;
 }
 /** Each row of stars starts with numbers that take one or two pieces and works up to six.
- *  A row that brings in new money starts with a number that uses it. The last row always ends on ₱1,000. */
+ *  Past the first step, a row starts with a number that uses that step's money. The last row always ends on ₱1,000. */
 function choose() {
   const { step, row } = S,
-    { from, to, adds } = STEPS[step],
-    have = moneyAt(step);
+    { from, to, uses } = STEPS[step];
   if (to == 1000 && row.length == ROW - 1) return to;
   const fits = [];
   for (let n = from; n <= to; n++) {
-    const p = fewest(n, have);
+    const p = fewest(n);
     if (p.length > row.length + 2 || recent.includes(n)) continue;
-    if (step && !row.length && !p.some((v) => adds.includes(v))) continue;
+    if (step && !row.length && !p.some((v) => uses.includes(v))) continue;
     fits.push(n);
   }
   return fits[(Math.random() * fits.length) | 0];
@@ -275,8 +273,7 @@ function queue() {
 const smile = (c) => $('#who #mo').setAttribute('d', mouth(c));
 
 /* drawing */
-const DRAWER = [1000, 500, 200, 100, 50, 20, 10, 5, 1],
-  src = (v) => (v < 50 ? 'c' : 'n') + v + '.webp',
+const src = (v) => (v < 50 ? 'c' : 'n') + v + '.webp',
   pic = (v) => `<img src="${src(v)}" alt="" class="${v < 50 ? 'coin' : 'bill'}" draggable="false">`,
   still = matchMedia('(prefers-reduced-motion:reduce)');
 const size = (v, u) => {
@@ -372,7 +369,8 @@ const words = (el, n) =>
 function drawSum() {
   const n = total();
   number($('#sum'), n);
-  if (n) words($('#sw'), n);
+  if (n && n <= 1000)
+    words($('#sw'), n); // nobody asks for more, and the words would not fit
   else $('#sw').textContent = '';
   $('#give').textContent = t().give + (n ? ' ' + peso(n) : '');
 }
@@ -389,16 +387,8 @@ function drawStars() {
   $('#count').textContent = S.stars;
   $('#stars').setAttribute('aria-label', t().stars(S.stars));
 }
-/** Money that hasn't come yet is faint, except the ₱1,000 bill, which only joins at the end. */
-function drawTill(news = []) {
-  const have = moneyAt(S.open);
-  for (const v of DRAWER) {
-    const b = $('#m' + v);
-    b.hidden = v == 1000 && !have.includes(v);
-    b.className = !have.includes(v) ? 'later' : news.includes(v) ? 'fresh' : '';
-    b.setAttribute('aria-label', t().pesos(v));
-  }
-  $('#app').dataset.bills = have.includes(1000) ? 5 : 4;
+function drawTill() {
+  for (const v of DRAWER) $('#m' + v).setAttribute('aria-label', t().pesos(v));
 }
 function drawPeople() {
   const [p, ...rest] = line;
@@ -442,13 +432,12 @@ function drawWords() {
     $(q).setAttribute('aria-label', label);
   $('#mute').setAttribute('aria-pressed', !S.mute);
 }
-function drawTurn(news) {
-  $('#app').classList.toggle('big', S.step > 3);
+function drawTurn() {
   number($('#n'), T.n);
   words($('#nw'), T.n);
   drawPeople();
   drawStars();
-  drawTill(news);
+  drawTill();
   drawTray();
   drawSum();
   say(t().ask[T.how % t().ask.length](peso(T.n)));
@@ -467,7 +456,7 @@ function wait() {
 function hint() {
   const d = T.n - total();
   let e = $('#give');
-  if (d > 0) e = $('#m' + fewest(d, moneyAt(S.open))[0]);
+  if (d > 0) e = $('#m' + fewest(d)[0]);
   if (d < 0) {
     const p = T.tray.find((p) => p.v <= -d) || T.tray[T.tray.length - 1];
     e = $(`#laid [data-id="${p.id}"]`).firstChild; // the piece itself is held in place by its own transform
@@ -480,42 +469,34 @@ function hint() {
 /* play */
 let leaving;
 function turn() {
-  const news = [];
+  const was = S.step;
   if (S.row.length >= ROW) {
     if (S.row.filter(Boolean).length >= SURE && S.step < STEPS.length - 1) S.step++;
     S.row = [];
   }
-  // two hard ones in a row: go back to smaller numbers, but keep the stars and the money
+  // two hard ones in a row: go back to smaller numbers, but keep the stars
   if (S.hard > 1 && S.step) {
     S.step--;
     S.hard = 0;
   }
-  while (S.open < S.step) news.push(...STEPS[++S.open].adds);
   save();
   queue();
   T = { n: choose(), how: (Math.random() * 2) | 0, tray: [], tries: 0, won: false };
   recent = [T.n, ...recent].slice(0, 3);
-  drawTurn(news);
-  if (news.length) {
+  drawTurn();
+  if (S.step > was) {
     sound('new');
-    gain('+ ' + news.map(peso).join(' '));
+    gain(t().upto(peso(STEPS[S.step].to)));
   }
-  prompt(news);
+  prompt();
 }
-function prompt(news = []) {
-  const w = t();
-  speak(
-    (news.length ? w.fresh(news.map(w.pesos)) + ' ' : '') + upper(w.ask[T.how % w.ask.length](w.pesos(T.n))),
-  );
+function prompt() {
+  const { ask, pesos } = t();
+  speak(upper(ask[T.how % ask.length](pesos(T.n))));
   wait();
 }
 function add(v) {
   if (!T || T.won) return;
-  if (!moneyAt(S.open).includes(v)) {
-    say(t().later);
-    speak(t().later);
-    return wait();
-  }
   T.tray.push({ id: ++id, v });
   T.tray.sort((a, b) => b.v - a.v || a.id - b.id);
   sound('tap', v);

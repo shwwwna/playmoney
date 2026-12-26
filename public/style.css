@@ -266,16 +266,13 @@ svg {
   letter-spacing: -0.02em;
   transform-origin: 0 60%;
 }
+/* long numbers take two lines, and nothing may jump when they do */
 .word {
-  min-height: 1.2em;
+  min-height: 2.4em;
   line-height: 1.2;
 }
 .word span {
   white-space: nowrap;
-}
-/* numbers past 100 can take two lines, and nothing may jump when they do */
-.big .word {
-  min-height: 2.4em;
 }
 
 #mat {
@@ -386,18 +383,6 @@ svg {
 }
 #till [data-v]:active {
   transform: translateY(-3px) scale(1.03);
-}
-/* money that comes later, once there are enough stars */
-.later {
-  opacity: 0.22;
-}
-.fresh img {
-  animation: fresh 0.7s ease-in-out 2;
-}
-@keyframes fresh {
-  50% {
-    transform: scale(1.16);
-  }
 }
 .look {
   animation: look 0.7s ease-in-out 2;
@@ -552,11 +537,11 @@ h1 {
 }
 
 @media (orientation: portrait) and (max-height: 740px) {
-  [data-bills='5'] {
-    --cols: 3 !important;
-    --bh: min(var(--h) * 9.4, (100vw - 60px) / 3 / 2.4264) !important;
+  #app {
+    --cols: 3;
+    --bh: min(var(--h) * 9.4, (100vw - 60px) / 3 / 2.4264);
   }
-  [data-bills='5'] #bills button {
+  #bills button {
     padding: 5px 4px;
   }
 }
@@ -596,15 +581,12 @@ h1 {
 }
 @media (orientation: landscape) and (min-width: 560px) {
   #app {
-    --bh: clamp(44px, min(var(--h) * 19, (25vw - 24px) / 2.4264), 106px);
+    --bh: min(var(--h) * 11.8, (25vw - 24px) / 2.4264, 100px);
     --ch: clamp(44px, min(var(--h) * 14, 8vw), 84px);
     max-width: 1180px;
     grid-template:
       'top top' auto 'cust till' auto 'order till' minmax(0, 1fr) 'mat till' auto / minmax(0, 1fr)
       minmax(0, 1fr);
-  }
-  #app[data-bills='5'] {
-    --bh: min(var(--h) * 11.8, (25vw - 24px) / 2.4264, 100px);
   }
   .num {
     --size: clamp(42px, min(var(--h) * 13, 8vw), 96px);
