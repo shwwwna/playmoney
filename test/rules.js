@@ -31,13 +31,14 @@ const is = (what, got, want = true) => {
     },
     text = (p, q) => p.textContent(q),
     last = (p) => p.evaluate(() => __said[__said.length - 1]),
-    money = (p) => p.$$eval('#till [data-v]', (l) => l.map((b) => +b.dataset.v).sort((a, b) => a - b)),
+    money = (p) =>
+      p.$$eval('#till [data-v]:not(.later):not([hidden])', (l) =>
+        l.map((b) => +b.dataset.v).sort((a, b) => a - b),
+      ),
     T = (p, k) => p.evaluate((k) => __t.T[k], k),
     S = (p, k) => p.evaluate((k) => __t.S[k], k),
-    next = async (p) => {
-      await p.evaluate(() => __t.rest());
-      await p.click('#done');
-    };
+    // a right answer waits for the thank you, then the next customer steps up by itself
+    next = (p) => p.evaluate(() => __t.show(true) || __t.leave());
 
   await Promise.all([
     (async () => {
@@ -47,7 +48,7 @@ const is = (what, got, want = true) => {
       watch(p, log, 'fast');
       await voice(p, true);
       await p.goto(site.url);
-      await p.tap('#play');
+      await p.tap('#start');
       await p.waitForTimeout(500);
       const b = await p.locator('#m1').boundingBox();
       // a real finger stays down for a moment, which Playwright's own tap does not
@@ -168,86 +169,122 @@ const is = (what, got, want = true) => {
 
     (async () => {
       const p = await open();
-      is('language switch shown', await p.isVisible('#lang'));
-      await p.click('#play');
-      is('asks out loud', (await last(p)).text.startsWith('Can you make '));
+      is('language button shown', await p.isVisible('#lang'));
+      await p.click('#start');
+      is('asks out loud', /^(Can I have .+\?|.+, please!)$/.test((await last(p)).text));
+      is('the face asks too', /₱/.test(await text(p, '#say')));
       is('first money', await money(p), [1, 5]);
       await make(p, 7);
-      await p.click('#done');
+      await p.click('#give');
       is('nothing laid out is not a miss', await T(p, 'tries'), 0);
+      await p.click('#m10');
+      is(
+        'money for later stays put',
+        [await text(p, '#say'), await text(p, '#sum')],
+        ['That one comes later!', '₱0'],
+      );
       await tap(p, 5);
       is(
         'counts along',
-        [(await last(p)).text, await text(p, '#sum'), await text(p, '#say')],
-        ['five', '₱5', 'five'],
+        [(await last(p)).text, await text(p, '#sum'), await text(p, '#sw'), await text(p, '#give')],
+        ['five', '₱5', 'five', 'Give ₱5'],
       );
       await tap(p, 1);
-      await p.click('#done');
-      is('short', [await text(p, '#say'), (await last(p)).text], ['₱1 more', 'six. one peso more.']);
-      await tap(p, 1, 1, 1);
-      await p.click('#done');
-      is('over', [await text(p, '#say'), (await last(p)).text], ['₱2 too much', 'nine. two pesos too much.']);
-      is('points at a coin to take back', await p.$eval('.look', (e) => e.parentNode.dataset.v), '1');
-      await p.click('#laid .pc:last-child');
-      await p.waitForTimeout(300);
-      await p.click('#laid .pc:last-child');
-      is('takes back', [await text(p, '#sum'), await T(p, 'won')], ['₱7', false]);
-      await p.click('#done');
+      await p.click('#give');
       is(
-        'right',
-        [await T(p, 'won'), (await last(p)).text, await S(p, 'stars')],
-        [true, 'Yes! seven pesos!', 1],
+        'short',
+        [await text(p, '#say'), (await last(p)).text],
+        ['₱1 more, please.', 'six. One peso more, please.'],
       );
-      await p.click('#done');
-      is('a double tap does not skip the star', await T(p, 'won'));
-      await p.evaluate(() => document.querySelector('#m1').click());
-      is('money rests after a right answer', await text(p, '#sum'), '₱7');
-      await p.waitForTimeout(920);
-      await p.click('#done');
-      is('next', [await T(p, 'won'), await text(p, '#sum')], [false, '₱0']);
+      await tap(p, 1, 1, 1);
+      await p.click('#give');
+      is(
+        'over',
+        [await text(p, '#say'), (await last(p)).text],
+        ['That’s ₱2 too much.', 'nine. That’s two pesos too much.'],
+      );
+      is('points at a coin to take back', await p.$eval('.look', (e) => e.getAttribute('src')), 'c1.webp');
+      await p.click('#laid .pc:last-child');
+      await p.click('#laid .pc:last-child');
+      is('takes back one at a time', [await text(p, '#sum'), await T(p, 'won')], ['₱7', false]);
+      await p.click('#give');
+      is('right', [await T(p, 'won'), await text(p, '#count'), await S(p, 'stars')], [true, '1', 1]);
+      await p.evaluate(
+        () => (document.querySelector('#m1').click(), document.querySelector('#give').click()),
+      );
+      is(
+        'extra taps while they say thanks do nothing',
+        [await text(p, '#sum'), await S(p, 'stars')],
+        ['₱7', 1],
+      );
+      const who = await text(p, '#name');
+      await p.waitForTimeout(2100);
+      is(
+        'the next customer comes by itself',
+        [await T(p, 'won'), await text(p, '#sum'), (await text(p, '#name')) != who],
+        [false, '₱0', true],
+      );
 
       // any way that adds up is right
       await make(p, 7);
       await tap(p, 1, 1, 1, 1, 1, 1, 1);
-      await p.click('#done');
+      await p.click('#give');
       is('seven ones', [await T(p, 'won'), await S(p, 'stars')], [true, 2]);
 
-      // keyboards and screen readers send only a click
+      // keyboards and screen readers
       await next(p);
       await make(p, 5);
       await p.focus('#m5');
       await p.keyboard.press('Enter');
       is('keyboard', await text(p, '#sum'), '₱5');
       await p.click('#clr');
-      is('clear', [await text(p, '#sum'), await p.isVisible('#clr')], ['₱0', false]);
+      is(
+        'clear',
+        [await text(p, '#sum'), await p.isVisible('#clr'), await p.isVisible('#hint')],
+        ['₱0', false, true],
+      );
 
-      // going home keeps the number and the tray
+      // closing keeps the customer and the tray
       await tap(p, 1);
-      await p.click('#home');
-      is('home says how far', (await text(p, '#how')).startsWith('2 stars so far'));
-      await p.click('#play');
+      await p.click('#close');
+      is('says how far', (await text(p, '#how')).includes('2 stars so far'));
+      is('offers to continue', await text(p, '#start'), 'Continue');
+      await p.click('#start');
       is('comes back to the same number', [await T(p, 'n'), await text(p, '#sum')], [5, '₱1']);
+
+      // closing during the thank you moves on once it opens again
+      await tap(p, 1, 1, 1, 1);
+      await p.click('#give');
+      await p.click('#close');
+      await p.waitForTimeout(2100);
+      is('nobody new while closed', await T(p, 'won'));
+      await p.click('#start');
+      is('then the next one', [await T(p, 'won'), await text(p, '#sum')], [false, '₱0']);
 
       await p.click('#mute');
       const n = await p.evaluate(() => __said.length);
       await tap(p, 1);
       is('muted', await p.evaluate(() => __said.length), n);
       await p.reload();
-      is('remembers stars and sound', [await S(p, 'stars'), await S(p, 'mute')], [2, true]);
+      is('remembers stars and sound', [await S(p, 'stars'), await S(p, 'mute')], [3, true]);
       await p.click('#reset');
-      is('starting over needs a second tap', await S(p, 'stars'), 2);
+      is('starting over needs a second tap', await S(p, 'stars'), 3);
       await p.click('#reset');
-      is('starts over', [await S(p, 'stars'), await S(p, 'mute')], [0, true]);
+      is(
+        'starts over',
+        [await S(p, 'stars'), await S(p, 'mute'), await p.isVisible('#reset')],
+        [0, true, false],
+      );
     })(),
 
     (async () => {
       const p = await open();
-      await p.click('#play');
+      await p.click('#start');
       const win = async () => {
         const [n, have] = await p.evaluate(() => [__t.T.n, __t.moneyAt(__t.S.open)]);
         for (const v of await p.evaluate(([n, have]) => __t.fewest(n, have), [n, have]))
           await p.$eval('#m' + v, (b) => b.click());
-        await p.click('#done');
+        await p.click('#give');
       };
       const want = [
         [1, 5, 10],
@@ -284,15 +321,15 @@ const is = (what, got, want = true) => {
             stars: 14,
           });
       });
-      await p.click('#play');
+      await p.click('#start');
       const miss = async (times) => {
         await p.click('#m1');
         for (let i = 0; i < times; i++) {
           await p.evaluate(() => (__t.T.n = 2));
-          await p.click('#done');
+          await p.click('#give');
         }
         await p.evaluate(() => (__t.T.n = 1));
-        await p.click('#done');
+        await p.click('#give');
         await next(p);
       };
       await miss(0);
@@ -312,30 +349,30 @@ const is = (what, got, want = true) => {
 
     (async () => {
       const p = await open();
-      await p.click('[data-l="fil"]');
-      await p.click('#play');
+      await p.click('#lang');
+      await p.click('#start');
       await make(p, 7);
-      await p.click('#goal');
-      is('Filipino voice', await last(p), { text: 'pitong piso nga!', lang: 'fil-PH' });
+      await p.click('#again');
+      is('Filipino voice', await last(p), { text: 'Pitong piso nga po!', lang: 'fil-PH' });
       await tap(p, 5);
-      await p.click('#done');
+      await p.click('#give');
       is(
         'Filipino short',
         [await text(p, '#say'), (await last(p)).text],
-        ['Kulang pa ng ₱2', 'lima. Kulang pa ng dalawang piso.'],
+        ['Kulang po ng ₱2.', 'lima. Kulang po ng dalawang piso.'],
       );
       is('Filipino page', await p.evaluate(() => document.documentElement.lang), 'fil');
 
       const q = await open(false, () => (localStorage.playmoney = JSON.stringify({ lang: 'fil' })));
       is('no Filipino voice: no switch', await q.isVisible('#lang'), false);
-      await q.click('#play');
+      await q.click('#start');
       is('and it speaks English', (await last(q)).lang, 'en-US');
     })(),
 
     (async () => {
       const p = await open();
       await p.clock.install();
-      await p.click('#play');
+      await p.click('#start');
       await make(p, 6);
       await p.click('#m1');
       is('no pointing while busy', await p.$$eval('.look', (l) => l.length), 0);
@@ -343,7 +380,7 @@ const is = (what, got, want = true) => {
       is('points when it is quiet', await p.$eval('.look', (e) => e.id), 'm5');
       await p.click('#m5');
       await p.clock.runFor(9100);
-      is('then at Done', await p.$$eval('.look', (l) => l.map((e) => e.id)).then((l) => l.includes('done')));
+      is('then at Give', await p.$$eval('.look', (l) => l.map((e) => e.id)).then((l) => l.includes('give')));
     })(),
   ]);
 

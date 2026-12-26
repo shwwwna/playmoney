@@ -9,14 +9,15 @@ const to = (name) => path.join(__dirname, '../public', name);
   const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
   await page.goto(site.url, { waitUntil: 'networkidle' });
   await page.addStyleTag({
-    content: `#how, #lang, #play, #foot { display: none !important } #panel { padding: 0 72px !important }
-      h1 { font-size: 136px !important } #lead { font-size: 36px !important; margin-top: 28px !important }`,
+    content: `#main, #more, #how, #by { display: none !important } #app { max-width: none !important }
+      #panel { padding: 0 72px !important; grid-template-rows: 1fr !important } #body { align-content: center !important }
+      h1 { font-size: 136px !important } #lead { font-size: 34px !important; margin-top: 24px !important }`,
   });
   await page.waitForTimeout(200);
   await page.screenshot({ path: to('share.jpg'), type: 'jpeg', quality: 88 });
   for (const [name, size, back, scale] of [
     ['icon.png', 96, 'transparent', 1.06],
-    ['touch-icon.png', 180, '#ffc72e', 0.86],
+    ['touch-icon.png', 180, '#e6ebe8', 0.86],
   ]) {
     await page.setViewportSize({ width: size, height: size });
     await page.setContent(

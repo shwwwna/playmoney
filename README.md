@@ -1,12 +1,14 @@
 # Play Money
 
-A counting game for 5 year olds. It says a number, like "Can you make seven pesos?", and the child taps coins and bills until they have it. The money never runs out, there is no timer, and any way that adds up is right.
+Sukli without the change, for 5 year olds. You run a store. Customers come up and ask for an amount, like "Seven pesos, please!", and the child taps bills and coins to make it. The money never runs out, there is no timer, and any way that adds up is right.
 
 Play it at https://playmoney.bysnstudio.com
 
-It counts along out loud with every tap. When the total is off, it says how much more is needed or how much is too much, and nothing is lost. After a second miss, or when it has been quiet for a while, it wiggles something to tap.
+It counts along out loud with every tap. When the total is off, the customer says how much more they need or how much is too much, and nothing is lost. After a second miss, or when it has been quiet for a while, it wiggles something to tap. After a right answer the customer says thank you and the next one steps up.
 
 ## How it grows
+
+The whole drawer is always there, but money that comes later is faint until its step.
 
 | Step | Numbers | New money |
 | --- | --- | --- |
@@ -21,7 +23,7 @@ Every right answer is a star. After five stars the next step opens, if at least 
 
 ## The voice
 
-The game uses the voice built into the device. The switch between English and Filipino is on the start screen, and it only shows on devices that have a Filipino voice, because without one the game would go silent.
+The game uses the voice built into the device. The button for Filipino is on the start screen, and it only shows on devices that have a Filipino voice, because without one the game would go silent.
 
 ## Run it on your computer
 
@@ -39,9 +41,9 @@ Push to `main`. Cloudflare Workers Builds picks it up and deploys it with `wrang
 
 | Path | What it is |
 | --- | --- |
-| `public/game.js` | The whole game: numbers, words, voice, tray, sound |
-| `public/style.css` | The look, light and dark |
-| `public/*.webp` | Bills and coins, from [Sukli](https://github.com/shwwwna/sukli), which has the script that draws them |
+| `public/game.js` | The whole game: numbers, words, voice, customers, drawer, sound |
+| `public/style.css` | The look, light and dark, from [Sukli](https://github.com/shwwwna/sukli) |
+| `public/*.webp` | Bills and coins, also from Sukli, which has the script that draws them |
 | `art/share.js` | Draws the icons and the link preview |
 | `test/` | Checks that play the game in a real browser |
 

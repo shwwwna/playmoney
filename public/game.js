@@ -1,9 +1,9 @@
-// Play Money: hear a number, make it with bills and coins that never run out.
+// Play Money: customers ask for an amount, and you make it with bills and coins that never run out.
+// It is Sukli without the change, for 5 year olds.
 //
 // S is what is remembered between visits. T is the number being made right now. Money is a number (500 to 1).
 
 const $ = (s) => document.querySelector(s),
-  $$ = (s) => [...document.querySelectorAll(s)],
   sum = (a) => a.reduce((x, y) => x + y, 0),
   peso = (n) => '₱' + n.toLocaleString('en-PH');
 
@@ -26,7 +26,6 @@ const fresh = () => ({ step: 0, open: 0, row: [], hard: 0, stars: 0, lang: 'en',
 let S = fresh(),
   T = null,
   id = 0,
-  guard = 0,
   recent = [];
 try {
   S = { ...S, ...JSON.parse(localStorage.getItem('playmoney')) };
@@ -72,67 +71,77 @@ function filipino(n) {
   );
 }
 
-/* everything the game says, in both languages */
+/* everything the game says, in both languages. p is an amount: "₱7" on screen and "seven pesos" out loud. */
 const TEXT = {
   en: {
     word: english,
     pesos: (n) => english(n) + (n == 1 ? ' peso' : ' pesos'),
-    prompt: (p) => `Can you make ${p}?`,
-    right: (p) => `Yes! ${p}!`,
-    more: (p) => `${p} more`,
-    over: (p) => `${p} too much`,
+    ask: [(p) => `${p}, please!`, (p) => `Can I have ${p}?`],
+    thanks: ['Thank you!', 'Yes! Thank you!', 'That’s right. Thanks!'],
+    more: (p) => `${p} more, please.`,
+    over: (p) => `That’s ${p} too much.`,
     fresh: (l) => `New money! ${l.join(' and ')}.`,
-    yes: 'Yes!',
-    make: 'Make',
+    later: 'That one comes later!',
+    wants: 'Wants',
     have: 'You have',
-    done: 'Done',
-    next: 'Next',
-    play: 'Play',
-    lead: 'Hear a number, then make it with money.',
-    how: 'The numbers start small and grow to ₱1,000 as your child gets them right. The money never runs out.',
-    so: (s, to) => `${s} ${s == 1 ? 'star' : 'stars'} so far. Now making numbers up to ${peso(to)}.`,
+    hint: 'Your money goes here',
+    give: 'Give',
+    start: 'Open the store',
+    go: 'Continue',
+    lead: 'Customers ask for an amount. Give it to them in bills and coins.',
+    how: ['Tap money to lay it out or take it back.', 'Any way that adds up is right.'],
+    far: 'Numbers start small and grow to ₱1,000.',
+    so: (s, to) => `${s} ${s == 1 ? 'star' : 'stars'} so far. Numbers now go up to ${peso(to)}.`,
     reset: 'Start over',
     sure: 'Tap again to start over',
-    home: 'Go to the start',
+    other: 'Filipino',
+    close: 'Close',
     sound: 'Sound',
     clear: 'Take everything back',
     back: (p) => `Take back ${p}`,
-    again: (p) => `Make ${p}. Hear it again`,
-    row: (n) => `${n} of ${ROW} stars`,
-    tray: 'Your money',
-    till: 'Money to use',
-    lang: 'Language',
+    again: 'Hear it again',
+    stars: (n) => `${n} ${n == 1 ? 'star' : 'stars'}`,
+    cust: 'Customer',
+    order: 'Amount',
+    tray: 'Money you are giving',
+    till: 'Cash drawer',
   },
   fil: {
     word: filipino,
     pesos: (n) => link(filipino(n)) + ' piso',
-    prompt: (p) => `${p} nga!`,
-    right: (p) => `Tama! ${p}!`,
-    more: (p) => `Kulang pa ng ${p}`,
-    over: (p) => `Sobra ng ${p}`,
+    ask: [(p) => `${p} nga po!`],
+    thanks: ['Salamat po!', 'Tama! Salamat po!', 'Ayos! Salamat.'],
+    more: (p) => `Kulang po ng ${p}.`,
+    over: (p) => `Sobra po ng ${p}.`,
     fresh: (l) => `Bagong pera! ${l.join(' at ')}.`,
-    yes: 'Tama!',
-    make: 'Buuin',
+    later: 'Mamaya na ’yan!',
+    wants: 'Kailangan',
     have: 'Meron ka',
-    done: 'Tapos na',
-    next: 'Sunod',
-    play: 'Maglaro',
-    lead: 'Pakinggan ang numero, tapos buuin gamit ang pera.',
-    how: 'Maliit muna ang mga numero, tapos lalaki hanggang ₱1,000 habang nakukuha ng bata. Hindi nauubos ang pera.',
+    hint: 'Dito ang pera mo',
+    give: 'Ibigay',
+    start: 'Buksan ang tindahan',
+    go: 'Ituloy',
+    lead: 'May hinihinging halaga ang bawat suki. Ibigay ito sa papel at barya.',
+    how: ['Pindutin ang pera para ilatag o ibalik.', 'Tama basta sakto ang kabuuan.'],
+    far: 'Maliit muna ang numero, tapos lalaki hanggang ₱1,000.',
     so: (s, to) => `${s} star na. Hanggang ${peso(to)} na ang mga numero.`,
     reset: 'Ulit sa umpisa',
-    sure: 'Pindutin ulit para magsimula ulit',
-    home: 'Bumalik sa umpisa',
+    sure: 'Pindutin ulit para umulit',
+    other: 'English',
+    close: 'Isara',
     sound: 'Tunog',
     clear: 'Ibalik lahat',
     back: (p) => `Ibalik ang ${p}`,
-    again: (p) => `Buuin ang ${p}. Pakinggan ulit`,
-    row: (n) => `${n} sa ${ROW} star`,
-    tray: 'Pera mo',
-    till: 'Perang magagamit',
-    lang: 'Wika',
+    again: 'Pakinggan ulit',
+    stars: (n) => `${n} star`,
+    cust: 'Suki',
+    order: 'Halaga',
+    tray: 'Perang ibibigay mo',
+    till: 'Kaha',
   },
 };
+const pick = (a) => a[(Math.random() * a.length) | 0],
+  upper = (s) => s[0].toUpperCase() + s.slice(1);
 
 /* voice: the one built into the phone, tablet or computer */
 const synth = window.speechSynthesis;
@@ -204,6 +213,7 @@ function sound(k, v) {
       tone(f * 1.47, 0.13, 0.02);
     }
     if (k == 'yes') [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.34, 0.06, i * 0.09));
+    if (k == 'open') [523, 784].forEach((f, i) => tone(f, 0.26, 0.06, i * 0.11));
     if (k == 'new') [659, 880, 1319].forEach((f, i) => tone(f, 0.4, 0.05, i * 0.12));
     if (k == 'hmm') [392, 330].forEach((f, i) => tone(f, 0.2, 0.06, i * 0.14));
   } catch {}
@@ -232,16 +242,45 @@ function choose() {
   return fits[(Math.random() * fits.length) | 0];
 }
 
+/* the people in line, from Sukli */
+const TONE = ['#c7d8ce', '#e2d5bf', '#c9d4df', '#e3cdc6', '#d3cfe0', '#dcdcc4'],
+  GROWN = [
+    'Aling Rosa',
+    'Mang Ben',
+    'Lola Caring',
+    'Kuya Jun',
+    'Ate Liza',
+    'Mang Tonyo',
+    'Aling Cora',
+    'Tita Baby',
+    'Lolo Pidong',
+    'Kuya Marlon',
+  ],
+  KIDS = ['Totoy', 'Nene', 'Bong', 'Ging'];
+let line = [],
+  came = 0;
+const mouth = (c) =>
+    `M-7.500 ${(7.5 - c * 0.25).toFixed(1)}Q0 ${(7.5 + c).toFixed(1)} 7.500 ${(7.5 - c * 0.25).toFixed(1)}`,
+  face = (p, c = 4) =>
+    `<svg viewBox="-25 -25 50 50"><g transform="scale(${p.kid ? 0.84 : 1})"><circle r="24" fill="${TONE[p.tone]}"/><g fill="#14201b"><circle cx="-8" cy="-4" r="2.500"/><circle cx="8" cy="-4" r="2.500"/></g><path id="mo" d="${mouth(c)}" fill="none" stroke="#14201b" stroke-width="2.200" stroke-linecap="round"/></g></svg>`;
+/** keeps four people in line, no two with the same name */
+function queue() {
+  while (line.length < 4) {
+    const kid = Math.random() < 0.27,
+      names = (kid ? KIDS : GROWN).filter((n) => !line.some((p) => p.name == n));
+    line.push({ name: pick(names), kid, tone: (came * 5 + (came >> 2)) % 6 });
+    came++;
+  }
+}
+const smile = (c) => $('#who #mo').setAttribute('d', mouth(c));
+
 /* drawing */
-const src = (v) => (v < 50 ? 'c' : 'n') + v + '.webp',
+const DRAWER = [1000, 500, 200, 100, 50, 20, 10, 5, 1],
+  src = (v) => (v < 50 ? 'c' : 'n') + v + '.webp',
   pic = (v) => `<img src="${src(v)}" alt="" class="${v < 50 ? 'coin' : 'bill'}" draggable="false">`,
-  STAR =
-    '<svg viewBox="0 0 24 24"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.900l-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg>',
-  GO = '<svg viewBox="0 0 24 24"><path d="M5 12h13M12.500 6l6 6-6 6"/></svg>',
-  TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>',
   still = matchMedia('(prefers-reduced-motion:reduce)');
 const size = (v, u) => {
-  const h = u * (v >= 50 ? 0.82 : { 1: 0.78, 5: 0.84, 10: 0.89, 20: 0.96 }[v]);
+  const h = u * (v >= 50 ? 0.76 : { 1: 0.78, 5: 0.84, 10: 0.89, 20: 0.96 }[v]);
   return [h * (v >= 50 ? 2.4264 : 1), h];
 };
 /** Where each piece goes: biggest money first, in bunches of up to five of a kind, so five ₱1 coins read as five.
@@ -253,7 +292,7 @@ function arrange(vals, W, H) {
     if (b && b.v == v && b.at.length < 5) b.at.push(i);
     else bunches.push({ v, at: [i] });
   });
-  for (let u = Math.min(W / 3.2, H * 0.9, 170); ; u *= 0.94) {
+  for (let u = Math.min(W / 3.2, H * 0.94, 110); ; u *= 0.94) {
     const rows = [];
     let x = 0,
       row = null;
@@ -283,12 +322,6 @@ function arrange(vals, W, H) {
   }
 }
 const total = () => sum(T.tray.map((p) => p.v));
-/** the spot in the tray that sits over that money's button, where pieces fly from and back to */
-function tillSpot(v, w, h) {
-  const a = $(`#m${v} img`).getBoundingClientRect(),
-    b = $('#laid').getBoundingClientRect();
-  return `translate(${a.left + a.width / 2 - w / 2 - b.left}px,${a.top + a.height / 2 - h / 2 - b.top}px)`;
-}
 function drawTray() {
   const box = $('#laid'),
     spots = arrange(
@@ -297,42 +330,37 @@ function drawTray() {
       box.clientHeight,
     ),
     live = new Set(T.tray.map((p) => '' + p.id));
-  for (const e of [...box.children])
-    if (!live.has(e.dataset.id) && !e.classList.contains('gone')) {
-      e.classList.add('gone');
-      e.style.transform = tillSpot(+e.dataset.v, e.offsetWidth, e.offsetHeight);
-      setTimeout(() => e.remove(), 260);
-    }
+  for (const e of [...box.children]) if (!live.has(e.dataset.id) && !e.classList.contains('gone')) e.remove();
   T.tray.forEach((p, i) => {
-    const s = spots[i];
+    const s = spots[i],
+      to = `translate(${s.x}px,${s.y}px)`;
     let e = box.querySelector(`[data-id="${p.id}"]`);
     if (!e) {
       e = document.createElement('button');
       e.type = 'button';
-      e.className = 'pc fly';
-      setTimeout(() => e.classList.remove('fly'), 260);
+      e.className = 'pc new';
       e.dataset.id = p.id;
-      e.dataset.v = p.v;
       e.innerHTML = pic(p.v);
       e.setAttribute('aria-label', t().back(t().pesos(p.v)));
-      e.style.width = s.w + 'px';
-      e.style.height = s.h + 'px';
-      e.style.transform = tillSpot(p.v, s.w, s.h);
+      e.style.transform = to + ' translateY(16px)';
       box.append(e);
       e.getBoundingClientRect();
+      e.classList.remove('new');
     }
     e.style.zIndex = i;
     e.style.width = s.w + 'px';
     e.style.height = s.h + 'px';
-    e.style.transform = `translate(${s.x}px,${s.y}px)`;
+    e.style.transform = to;
   });
+  $('#hint').hidden = T.tray.length > 0;
   $('#clr').hidden = !T.tray.length || T.won;
+  $('#laid').inert = T.won;
 }
 /** long numbers get smaller type so they never leave their half of the screen */
 const number = (el, n) => {
   const s = peso(n);
   el.textContent = s;
-  el.style.setProperty('--k', Math.min(1, 4.2 / s.length));
+  el.style.setProperty('--k', Math.min(1, 4.4 / s.length));
 };
 /** breaks a long number between words, never inside "seventy-eight" */
 const words = (el, n) =>
@@ -342,73 +370,95 @@ const words = (el, n) =>
     .map((w) => `<span>${w}</span>`)
     .join(' '));
 function drawSum() {
-  number($('#sum'), total());
-  $('#say').className = 'word';
-  if (T.tray.length) words($('#say'), total());
-  else $('#say').textContent = '';
+  const n = total();
+  number($('#sum'), n);
+  if (n) words($('#sw'), n);
+  else $('#sw').textContent = '';
+  $('#give').textContent = t().give + (n ? ' ' + peso(n) : '');
 }
-function drawRow(n = S.row.length) {
-  $('#row').innerHTML = Array.from(
-    { length: ROW },
-    (_, i) => `<span class="${i < n ? 'full' : ''}">${STAR}</span>`,
-  ).join('');
-  $('#row').setAttribute('aria-label', t().row(n));
+const say = (text, mood = '') => {
+  $('#say').textContent = upper(text);
+  $('#say').className = mood;
+};
+const gain = (text) => {
+  const s = document.createElement('span');
+  s.textContent = text;
+  $('#gain').replaceChildren(s);
+};
+function drawStars() {
+  $('#count').textContent = S.stars;
+  $('#stars').setAttribute('aria-label', t().stars(S.stars));
 }
+/** Money that hasn't come yet is faint, except the ₱1,000 bill, which only joins at the end. */
 function drawTill(news = []) {
-  const have = moneyAt(S.open),
-    key = (v) =>
-      `<button type="button" id="m${v}" data-v="${v}" class="${news.includes(v) ? 'new' : ''}" aria-label="${t().pesos(v)}">${pic(v)}${v < 50 ? `<span>${peso(v)}</span>` : ''}</button>`,
-    coins = have.filter((v) => v < 50),
-    bills = have.filter((v) => v >= 50);
-  $('#coins').innerHTML = coins.map(key).join('');
-  $('#bills').innerHTML = bills.map(key).join('');
-  $('#app').dataset.coins = coins.length;
-  $('#app').dataset.bills = bills.length;
+  const have = moneyAt(S.open);
+  for (const v of DRAWER) {
+    const b = $('#m' + v);
+    b.hidden = v == 1000 && !have.includes(v);
+    b.className = !have.includes(v) ? 'later' : news.includes(v) ? 'fresh' : '';
+    b.setAttribute('aria-label', t().pesos(v));
+  }
+  $('#app').dataset.bills = have.includes(1000) ? 5 : 4;
 }
-function drawDone() {
-  $('#done').innerHTML = T.won ? t().next + GO : t().done + TICK;
-  $('#app').classList.toggle('won', T.won);
+function drawPeople() {
+  const [p, ...rest] = line;
+  $('#who').innerHTML = face(p);
+  $('#who').className = '';
+  void $('#who').offsetWidth;
+  $('#who').className = 'pop';
+  $('#line').innerHTML = rest.map((q) => face(q).replace(' id="mo"', '')).join('');
+  $('#name').textContent = p.name;
 }
 /** everything that is words, for when the language changes */
 function drawWords() {
   const w = t();
   document.documentElement.lang = lang();
-  $('#make').textContent = w.make;
-  $('#got').textContent = w.have;
-  $('#lead').textContent = w.lead;
-  $('#how').textContent = S.stars ? w.so(S.stars, STEPS[S.step].to) : w.how;
-  $('#play').innerHTML = w.play + GO;
-  $('#reset').hidden = !S.stars;
-  $('#reset').textContent = w.reset;
+  for (const [q, text] of [
+    ['#close', w.close],
+    ['#wants', w.wants],
+    ['#have', w.have],
+    ['#hint', w.hint],
+    ['#lead', w.lead],
+    ['#lang', w.other],
+    ['#reset', w.reset],
+    ['#start', T ? w.go : w.start],
+  ])
+    $(q).textContent = text;
+  $('#how').innerHTML = [...w.how, S.stars ? w.so(S.stars, STEPS[S.step].to) : w.far]
+    .map((l) => `<li>${l}</li>`)
+    .join('');
   $('#lang').hidden = !pinoy();
-  for (const b of $$('#lang button')) b.setAttribute('aria-pressed', b.dataset.l == lang());
-  for (const [q, l] of [
-    ['#home', w.home],
+  $('#reset').hidden = !S.stars;
+  $('#more').hidden = !pinoy() && !S.stars;
+  for (const [q, label] of [
     ['#mute', w.sound],
     ['#clr', w.clear],
+    ['#again', w.again],
+    ['#cust', w.cust],
+    ['#order', w.order],
     ['#mat', w.tray],
     ['#till', w.till],
-    ['#lang', w.lang],
   ])
-    $(q).setAttribute('aria-label', l);
+    $(q).setAttribute('aria-label', label);
   $('#mute').setAttribute('aria-pressed', !S.mute);
 }
 function drawTurn(news) {
+  $('#app').classList.toggle('big', S.step > 3);
   number($('#n'), T.n);
   words($('#nw'), T.n);
-  $('#goal').setAttribute('aria-label', t().again(t().pesos(T.n)));
-  drawRow(S.row.length + (T.won ? 1 : 0));
+  drawPeople();
+  drawStars();
   drawTill(news);
   drawTray();
   drawSum();
-  drawDone();
+  say(t().ask[T.how % t().ask.length](peso(T.n)));
 }
 
 /* pointing at what to tap, when it has been quiet or a second try missed */
 let quiet;
 function wait() {
   clearTimeout(quiet);
-  if (T && $('#app').classList.contains('play') && !document.hidden)
+  if (T && !T.won && $('#app').classList.contains('play') && !document.hidden)
     quiet = setTimeout(() => {
       hint();
       wait();
@@ -416,19 +466,19 @@ function wait() {
 }
 function hint() {
   const d = T.n - total();
-  let e = $('#done');
-  if (!T.won && d > 0) e = $('#m' + fewest(d, moneyAt(S.open))[0]);
-  if (!T.won && d < 0) {
+  let e = $('#give');
+  if (d > 0) e = $('#m' + fewest(d, moneyAt(S.open))[0]);
+  if (d < 0) {
     const p = T.tray.find((p) => p.v <= -d) || T.tray[T.tray.length - 1];
-    e = $(`#laid [data-id="${p.id}"]`);
+    e = $(`#laid [data-id="${p.id}"]`).firstChild; // the piece itself is held in place by its own transform
   }
-  if (e.classList.contains('pc')) e = e.firstChild; // the piece itself is held in place by its own transform
   e.classList.remove('look');
   void e.offsetWidth;
   e.classList.add('look');
 }
 
 /* play */
+let leaving;
 function turn() {
   const news = [];
   if (S.row.length >= ROW) {
@@ -442,117 +492,108 @@ function turn() {
   }
   while (S.open < S.step) news.push(...STEPS[++S.open].adds);
   save();
-  T = { n: choose(), tray: [], tries: 0, won: false };
+  queue();
+  T = { n: choose(), how: (Math.random() * 2) | 0, tray: [], tries: 0, won: false };
   recent = [T.n, ...recent].slice(0, 3);
   drawTurn(news);
-  if (news.length) sound('new');
+  if (news.length) {
+    sound('new');
+    gain('+ ' + news.map(peso).join(' '));
+  }
   prompt(news);
 }
 function prompt(news = []) {
   const w = t();
-  speak((news.length ? w.fresh(news.map(w.pesos)) + ' ' : '') + w.prompt(w.pesos(T.n)));
+  speak(
+    (news.length ? w.fresh(news.map(w.pesos)) + ' ' : '') + upper(w.ask[T.how % w.ask.length](w.pesos(T.n))),
+  );
   wait();
 }
 function add(v) {
   if (!T || T.won) return;
+  if (!moneyAt(S.open).includes(v)) {
+    say(t().later);
+    speak(t().later);
+    return wait();
+  }
   T.tray.push({ id: ++id, v });
   T.tray.sort((a, b) => b.v - a.v || a.id - b.id);
   sound('tap', v);
-  changed();
-}
-function take(which) {
-  if (T.won || !which) return;
-  T.tray = T.tray.filter((p) => p != which);
-  sound('tap', which.v);
   changed();
 }
 function changed() {
   drawTray();
   drawSum();
   if (!still.matches)
-    $('#sum').animate([{ transform: 'scale(1.18)' }, { transform: 'none' }], {
-      duration: 220,
+    $('#sum').animate([{ transform: 'scale(1.14)' }, { transform: 'none' }], {
+      duration: 200,
       easing: 'ease-out',
     });
   speak(t().word(total()));
   wait();
 }
-function done() {
-  if (!T || performance.now() < guard) return;
-  if (T.won) return turn();
+function give() {
+  if (!T || T.won) return;
   const d = T.n - total(),
     w = t();
-  wait();
   if (!T.tray.length) {
     prompt();
     return hint();
   }
   if (d) {
-    T.tries++;
     const msg = d > 0 ? w.more : w.over,
       far = Math.abs(d);
-    $('#say').textContent = msg(peso(far));
-    $('#say').className = 'word tip';
+    T.tries++;
+    say(msg(peso(far)), 'bad');
+    smile(-2);
     sound('hmm');
-    speak(`${w.word(total())}. ${msg(w.pesos(far))}.`);
+    speak(`${w.word(total())}. ${upper(msg(w.pesos(far)))}`);
     if (!still.matches)
       $('#mat').animate(
         [
           { transform: 'none' },
-          { transform: 'translateX(-6px)' },
-          { transform: 'translateX(5px)' },
+          { transform: 'translateX(-5px)' },
+          { transform: 'translateX(4px)' },
           { transform: 'none' },
         ],
         { duration: 300 },
       );
     if (T.tries > 1) hint();
-    return;
+    return wait();
   }
+  const thanks = pick(w.thanks);
   T.won = true;
-  guard = performance.now() + 900; // an excited double tap must not skip the good part
-  drawTray();
-  drawDone();
-  $('#say').textContent = w.yes;
-  $('#say').className = 'word yes';
-  sound('yes');
-  speak(w.right(w.pesos(T.n)));
-  cheer(S.row.length);
   S.row.push(!T.tries);
   S.hard = T.tries > 1 ? S.hard + 1 : 0;
   S.stars++;
   save();
+  clearTimeout(quiet);
+  say(thanks, 'good');
+  smile(8);
+  gain('+1');
+  drawStars();
+  drawTray();
+  sound('yes');
+  speak(thanks);
+  leaving = setTimeout(leave, 1900);
 }
-/** the money hops, and a star flies from the tray to its place at the top */
-function cheer(i) {
-  drawRow(i + 1);
-  if (still.matches) return;
-  $$('#laid .pc:not(.gone) img').forEach((e, k) =>
-    e.animate([{ transform: 'none' }, { transform: 'translateY(-22%)' }, { transform: 'none' }], {
-      duration: 380,
-      delay: Math.min(k * 60, 700),
-      easing: 'ease-in-out',
-    }),
-  );
-  const star = $$('#row span')[i].firstChild,
-    a = star.getBoundingClientRect(),
-    b = $('#mat').getBoundingClientRect(),
-    from = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px)`;
-  star.animate(
-    [
-      { transform: from + ' scale(0) rotate(-40deg)', easing: 'cubic-bezier(.2,.8,.3,1.3)' },
-      { transform: from + ' scale(4.500)', offset: 0.35 },
-      { transform: from + ' scale(4.500)', offset: 0.55, easing: 'cubic-bezier(.6,0,.3,1)' },
-      { transform: 'none' },
-    ],
-    { duration: 1100 },
-  );
+/** the customer takes the money and the next one steps up */
+function leave() {
+  for (const e of $('#laid').children) {
+    e.classList.add('gone');
+    e.style.transform += ' translateY(-46px)';
+    setTimeout(() => e.remove(), 260);
+  }
+  line.shift();
+  turn();
 }
 function show(play) {
   $('#app').classList.toggle('play', play);
   $('#panel').inert = play;
-  for (const q of ['#top', '#ask', '#mat', '#till']) $(q).inert = !play;
+  for (const q of ['#top', '#cust', '#order', '#mat', '#till']) $(q).inert = !play;
   drawWords();
   clearTimeout(quiet);
+  clearTimeout(leaving);
 }
 
 /* controls */
@@ -560,42 +601,37 @@ $('#till').addEventListener('click', (e) => {
   const v = e.target.closest('button')?.dataset.v;
   if (v) add(+v);
 });
-// a tap in the tray takes back the nearest piece, however small the pieces have become
 $('#laid').addEventListener('click', (e) => {
-  let b = e.target.closest('.pc');
-  if (!b && T) {
-    let far = 28;
-    for (const p of $$('#laid .pc:not(.gone)')) {
-      const r = p.getBoundingClientRect(),
-        d = Math.hypot(
-          Math.max(r.left - e.clientX, 0, e.clientX - r.right),
-          Math.max(r.top - e.clientY, 0, e.clientY - r.bottom),
-        );
-      if (d < far) [far, b] = [d, p];
-    }
-  }
-  if (b) take(T.tray.find((p) => p.id == b.dataset.id));
+  const p = T?.tray.find((p) => p.id == e.target.closest('.pc')?.dataset.id);
+  if (!p || T.won) return;
+  T.tray = T.tray.filter((q) => q != p);
+  sound('tap', p.v);
+  changed();
 });
 $('#clr').addEventListener('click', () => {
   T.tray = [];
-  sound('tap', 50);
   drawTray();
   drawSum();
   hush();
   wait();
 });
-$('#done').addEventListener('click', done);
-$('#goal').addEventListener('click', () => prompt());
-$('#play').addEventListener('click', () => {
+$('#give').addEventListener('click', give);
+$('#again').addEventListener('click', () => {
+  if (T.won) return;
+  say(t().ask[T.how % t().ask.length](peso(T.n)));
+  prompt();
+});
+$('#start').addEventListener('click', () => {
   show(true);
-  sound('tap', 1);
-  if (!T || T.won) turn();
+  sound('open');
+  if (!T) turn();
+  else if (T.won) leave();
   else {
     drawTurn();
     prompt();
   }
 });
-$('#home').addEventListener('click', () => {
+$('#close').addEventListener('click', () => {
   hush();
   show(false);
 });
@@ -604,19 +640,16 @@ $('#mute').addEventListener('click', () => {
   if (S.mute) hush();
   save();
   drawWords();
-  if (!S.mute) prompt();
 });
-$('#lang').addEventListener('click', (e) => {
-  const l = e.target.dataset.l;
-  if (!l) return;
-  S.lang = l;
+$('#lang').addEventListener('click', () => {
+  S.lang = lang() == 'fil' ? 'en' : 'fil';
   save();
   drawWords();
   speak(t().lead);
 });
 $('#reset').addEventListener('click', (e) => {
   const b = e.target;
-  if (b.textContent == t().reset) {
+  if (b.textContent != t().sure) {
     b.textContent = t().sure;
     return setTimeout(() => (b.textContent = t().reset), 3000);
   }
@@ -641,20 +674,21 @@ const fit = () => {
 new ResizeObserver(fit).observe($('#app'));
 
 /* start */
+const key = (v) =>
+  `<button type="button" id="m${v}" data-v="${v}">${pic(v)}${v < 50 ? `<span>${peso(v)}</span>` : ''}</button>`;
+$('#bills').innerHTML = DRAWER.slice(0, 5).map(key).join('');
+$('#coins').innerHTML = DRAWER.slice(5).map(key).join('');
 $('#hero').innerHTML =
   [1000, 500, 200, 100, 50]
     .map((v, i) => `<img class="bill" src="${src(v)}" alt="" style="transform:rotate(${-22 + i * 9.5}deg)">`)
     .join('') +
   [
-    [20, 54, 23, 18],
-    [10, 69, 20.5, 9],
-    [5, 81, 18.5, 21],
-    [1, 63, 16.5, 2],
+    [20, 54, 23, 13],
+    [10, 69, 20.5, 3],
+    [5, 81, 18.5, 16],
+    [1, 63, 16.5, -5],
   ]
-    .map(
-      ([v, x, w, y]) =>
-        `<img class="coin" src="${src(v)}" alt="" style="left:${x}%;width:${w}%;bottom:${y}%">`,
-    )
+    .map(([v, x, w, y]) => `<img src="${src(v)}" alt="" style="left:${x}%;width:${w}%;bottom:${y}%">`)
     .join('');
 fit();
 show(false);

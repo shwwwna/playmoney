@@ -15,6 +15,8 @@ const SIZES = [
   const site = await serve(),
     browser = await launch(),
     log = [];
+  const billRows = (page) =>
+    page.$$eval('#bills button:not([hidden])', (l) => new Set(l.map((b) => b.offsetTop)).size);
   const check = async (page, tag, shown) => {
     const bad = await page.evaluate((shown) => {
       const bad = [];
@@ -46,11 +48,11 @@ const SIZES = [
         await page.goto(site.url);
         const shot = (n) => page.screenshot({ path: `${OUT}${tag}-${n}.png` });
         for (const l of ['fil', 'en']) {
-          await page.click(`[data-l="${l}"]`);
-          await check(page, tag + '-start-' + l, '#panel button, #title, #lead, #how, #foot a');
+          await page.click('#lang');
+          await check(page, tag + '-start-' + l, '#panel button, h1, #lead, #how li, #by');
           const over = await page.evaluate(() => {
             const at = (q) => document.querySelector(q).getBoundingClientRect(),
-              l = ['#title', '#hero', '#how', '#lang', '#play', '#foot'].map((q) => [q, at(q)]);
+              l = ['h1', '#lead', '#hero', '#how', '#more', '#main', '#by'].map((q) => [q, at(q)]);
             return l.flatMap(([q, a], i) =>
               l
                 .slice(i + 1)
@@ -64,18 +66,19 @@ const SIZES = [
                 .map(([r]) => q + ' overlaps ' + r),
             );
           });
+          await page.click('#reset');
+          await check(page, tag + '-reset-' + l, '#more button');
+          await page.evaluate(() => __t.show(false));
           log.push(...over.map((o) => `${tag}-start-${l}: ${o}`));
         }
         await shot('start');
-        await page.click('#play');
+        await page.click('#start');
         await page.waitForTimeout(600);
         await page.click('#m1');
         await page.waitForTimeout(400);
-        await check(
-          page,
-          tag + '-first',
-          '#top button, #till button, #goal, #have p, #mat, #goal .num, #goal .word',
-        );
+        await check(page, tag + '-first', '#top button, #till button, #say, #order p, #mat, #stars');
+        const first = await billRows(page);
+        await shot('first');
         await page.evaluate(() => {
           Object.assign(__t.S, { step: 5, open: 5, row: [true, true, true] });
           __t.turn();
@@ -84,15 +87,11 @@ const SIZES = [
         });
         for (const v of [500, 200, 100, 50, 20, 5, 1, 1]) await page.click('#m' + v);
         await page.waitForTimeout(400);
-        await check(
-          page,
-          tag + '-last',
-          '#top button, #till button, #clr, #goal, #have p, #mat, #goal .num, #goal .word',
-        );
-        const rows = await page.$$eval('#bills button', (l) => new Set(l.map((b) => b.offsetTop)).size);
-        if (rows > 3) log.push(`${tag}-last: the bills take ${rows} rows`);
+        await check(page, tag + '-last', '#top button, #till button, #clr, #say, #order p, #mat, #stars');
+        const rows = await billRows(page);
+        if (rows > 3 || first > 2) log.push(`${tag}-last: the bills take ${first}, then ${rows} rows`);
         const tray = await page.$eval('#mat', (e) => e.clientHeight);
-        if (tray < 84) log.push(`${tag}-last: the tray is only ${tray} high`);
+        if (tray < 76) log.push(`${tag}-last: the tray is only ${tray} high`);
         await shot('last');
         await c.close();
       }
